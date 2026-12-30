@@ -8,7 +8,7 @@ DynamoDB-Toolbox is a lightweight, type-safe query builder for DynamoDB in TypeS
 
 - Homepage / docs: https://www.dynamodbtoolbox.com
 - Runtime dep: `hotscript` only (type-level functions). Everything else is dev/peer.
-- Ships dual ESM + CJS builds. Node >= 18.
+- Ships dual ESM + CJS builds. Node >= 20.
 
 ## Project Board
 

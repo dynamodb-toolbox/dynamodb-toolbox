@@ -32,7 +32,7 @@ const jsonSchema = pokemonSchema
 //   properties: {
 //     pokemonId: { type: 'string' },
 //     level: { type: 'number' },
-//     pokeType: { type: 'string' }
+//     pokeType: { type: 'string', enum: ['fire', 'water', 'grass'] }
 //   },
 //   required: ['pokemonId', 'level']
 // }
@@ -59,6 +59,11 @@ const jsonSchema = pokemonSchema
 ```
 
 Only attributes that appear in the formatted value are included. `item` and `map` schemas produce `type: 'object'` (with `additionalProperties: false` when [`strict`](../14-item/index.md#strict)), `list`/`set` produce `type: 'array'`, `tuple` produces `type: 'array'` with `minItems`/`maxItems` set to its arity, `record` produces `type: 'object'` with `propertyNames`/`additionalProperties`, and [`anyOf`](../17-anyOf/index.md) produces an `anyOf` union.
+
+[`enum`](../9-string/index.md#enum) values of primitive schemas are emitted as the `enum` keyword. Values that JSON cannot represent are converted to strings:
+
+- `binary` values are encoded in base64
+- `bigint` values are stringified, in which case `type` is `['number', 'string']`
 
 ## Metadata
 

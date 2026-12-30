@@ -1,15 +1,14 @@
-import type { BinarySchema, PrimitiveSchema } from '~/schema/index.js'
+import type { PrimitiveSchema } from '~/schema/index.js'
 import type { ComputeObject } from '~/types/computeObject.js'
 
-import type { JSONSchemaMeta } from '../utils.js'
-import { getJSONSchemaMeta } from '../utils.js'
+import type { JSONSchemaMeta, PrimitiveJSONSchema } from '../utils.js'
+import { getJSONSchemaMeta, getPrimitiveJSONSchema } from '../utils.js'
 
 /**
  * JSON Schema of a formatted primitive value.
  */
 export type FormattedPrimitiveJSONSchema<SCHEMA extends PrimitiveSchema> = ComputeObject<
-  JSONSchemaMeta<SCHEMA> &
-    (SCHEMA extends BinarySchema ? { type: 'string' } : { type: SCHEMA['type'] })
+  JSONSchemaMeta<SCHEMA> & PrimitiveJSONSchema<SCHEMA>
 >
 
 /**
@@ -17,14 +16,8 @@ export type FormattedPrimitiveJSONSchema<SCHEMA extends PrimitiveSchema> = Compu
  */
 export const getFormattedPrimitiveJSONSchema = <SCHEMA extends PrimitiveSchema>(
   schema: SCHEMA
-): FormattedPrimitiveJSONSchema<SCHEMA> => {
-  const meta = getJSONSchemaMeta(schema)
-
-  // TODO: Enums
-
-  if (schema.type === 'binary') {
-    return { ...meta, type: 'string' } as FormattedPrimitiveJSONSchema<SCHEMA>
-  }
-
-  return { ...meta, type: schema.type } as FormattedPrimitiveJSONSchema<SCHEMA>
-}
+): FormattedPrimitiveJSONSchema<SCHEMA> =>
+  ({
+    ...getJSONSchemaMeta(schema),
+    ...getPrimitiveJSONSchema(schema)
+  }) as FormattedPrimitiveJSONSchema<SCHEMA>
