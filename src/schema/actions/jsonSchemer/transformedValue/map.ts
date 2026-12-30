@@ -46,7 +46,7 @@ export const getTransformedMapJSONSchema = <SCHEMA extends MapSchema>(
     type: 'object',
     properties: Object.fromEntries(
       attrEntries.map(([attributeName, attribute]) => [
-        attributeName,
+        attribute.props.savedAs ?? attributeName,
         getTransformedValueJSONSchema(attribute)
       ])
     ),
