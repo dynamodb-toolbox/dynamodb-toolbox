@@ -1,8 +1,8 @@
-import type { Strings } from 'hotscript'
+import type { Objects, Strings } from 'hotscript'
 
 import type { Piped } from './pipe.js'
 import { pipe } from './pipe.js'
-import type { SerializableTransformer, Transformer } from './transformer.js'
+import type { JSONSchemaEncoder, SerializableTransformer, Transformer } from './transformer.js'
 
 /**
  * DTO describing a `Trimmer` transformer.
@@ -14,15 +14,15 @@ export interface TrimmerDTO {
 /**
  * Transformer that trims leading and trailing whitespace when encoding a string.
  */
-export class Trimmer implements SerializableTransformer<
-  string,
-  string,
-  string,
-  Strings.Trim,
-  TrimmerDTO
-> {
+export class Trimmer
+  implements
+    SerializableTransformer<string, string, string, Strings.Trim, TrimmerDTO>,
+    JSONSchemaEncoder<Objects.Update<'type', 'string'>>
+{
   // @ts-expect-error
   _typeModifier: Strings.Trim
+  // @ts-expect-error
+  _jsonSchemaModifier: Objects.Update<'type', 'string'>
   transformerId: 'trim'
 
   constructor() {
@@ -41,6 +41,13 @@ export class Trimmer implements SerializableTransformer<
    */
   decode(encoded: string): string {
     return encoded
+  }
+
+  /**
+   * Set the `type` of the decoded value's JSON Schema to `string`.
+   */
+  encodeJSONSchema(decodedJSONSchema: Record<string, unknown>): Record<string, unknown> {
+    return { ...decodedJSONSchema, type: 'string' }
   }
 
   /**

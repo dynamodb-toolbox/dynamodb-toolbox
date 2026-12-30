@@ -1,4 +1,11 @@
-import type { BinarySchema, PrimitiveSchema, Schema } from '~/schema/index.js'
+import type {
+  BinarySchema,
+  NumberSchema,
+  PrimitiveSchema,
+  ResolvedPrimitiveSchema,
+  Schema
+} from '~/schema/index.js'
+import type { ComputeObject } from '~/types/computeObject.js'
 import { isBigInt } from '~/utils/validation/isBigInt.js'
 
 /**
@@ -37,11 +44,10 @@ export const getJSONSchemaMeta = <SCHEMA extends Schema>({
   return metaJSONSchema as JSONSchemaMeta<SCHEMA>
 }
 
-type PrimitiveJSONSchemaType<SCHEMA extends PrimitiveSchema> = SCHEMA extends BinarySchema
-  ? 'string'
-  : SCHEMA['type']
-
-type JSONEnum<ENUM extends unknown[]> = {
+/**
+ * JSON representation of `enum` values.
+ */
+export type PrimitiveJSONSchemaEnum<ENUM extends ResolvedPrimitiveSchema[]> = {
   [INDEX in keyof ENUM]: ENUM[INDEX] extends bigint
     ? `${ENUM[INDEX]}`
     : ENUM[INDEX] extends Uint8Array
@@ -50,42 +56,62 @@ type JSONEnum<ENUM extends unknown[]> = {
 }
 
 /**
- * JSON Schema `type` and `enum` of a primitive schema. Binaries are base64-encoded and `bigint`s stringified.
- */
-export type PrimitiveJSONSchema<SCHEMA extends PrimitiveSchema> = SCHEMA['props'] extends {
-  enum: infer ENUM extends unknown[]
-}
-  ? {
-      type: [Extract<ENUM[number], bigint>] extends [never]
-        ? PrimitiveJSONSchemaType<SCHEMA>
-        : ['number', 'string']
-      enum: JSONEnum<ENUM>
-    }
-  : { type: PrimitiveJSONSchemaType<SCHEMA> }
-
-/**
+ * Encode a binary as a base64 string.
+ *
  * @debt dependency "Use the native `Uint8Array.prototype.toBase64` once Node 25 is the minimum supported version"
  */
-const binaryToBase64 = (binary: Uint8Array): string =>
+export const binaryToBase64 = (binary: Uint8Array): string =>
   btoa(Array.from(binary, byte => String.fromCharCode(byte)).join(''))
 
+type PrimitiveJSONSchemaType<SCHEMA extends PrimitiveSchema> = SCHEMA extends BinarySchema
+  ? 'string'
+  : SCHEMA extends NumberSchema
+    ? SCHEMA['props'] extends { big: true; enum: unknown[] }
+      ? [Extract<SCHEMA['props']['enum'][number], bigint>] extends [never]
+        ? 'number'
+        : ['number', 'string']
+      : 'number'
+    : SCHEMA['type']
+
 /**
- * Build the JSON Schema `type` and `enum` of a primitive schema.
+ * JSON Schema of a primitive schema. Binaries are base64-encoded and `bigint`s stringified.
+ */
+export type PrimitiveJSONSchema<SCHEMA extends PrimitiveSchema> = ComputeObject<
+  JSONSchemaMeta<SCHEMA> & { type: PrimitiveJSONSchemaType<SCHEMA> } & (SCHEMA['props'] extends {
+      enum: unknown[]
+    }
+      ? { enum: PrimitiveJSONSchemaEnum<SCHEMA['props']['enum']> }
+      : {})
+>
+
+/**
+ * Build the JSON Schema of a primitive schema.
  */
 export const getPrimitiveJSONSchema = <SCHEMA extends PrimitiveSchema>(
   schema: SCHEMA
 ): PrimitiveJSONSchema<SCHEMA> => {
+  const meta = getJSONSchemaMeta(schema)
+
   switch (schema.type) {
     case 'binary': {
       const { enum: enumValues } = schema.props
 
       return {
+        ...meta,
         type: 'string',
         ...(enumValues !== undefined ? { enum: enumValues.map(binaryToBase64) } : {})
       } as PrimitiveJSONSchema<SCHEMA>
     }
     case 'number': {
-      const { enum: enumValues } = schema.props
+      const { big, enum: enumValues } = schema.props
+
+      if (!big) {
+        return {
+          ...meta,
+          type: 'number',
+          ...(enumValues !== undefined ? { enum: enumValues } : {})
+        } as PrimitiveJSONSchema<SCHEMA>
+      }
 
       let hasBigInt = false
       const jsonEnum = enumValues?.map(value => {
@@ -98,6 +124,7 @@ export const getPrimitiveJSONSchema = <SCHEMA extends PrimitiveSchema>(
       })
 
       return {
+        ...meta,
         type: hasBigInt ? ['number', 'string'] : 'number',
         ...(jsonEnum !== undefined ? { enum: jsonEnum } : {})
       } as PrimitiveJSONSchema<SCHEMA>
@@ -106,6 +133,7 @@ export const getPrimitiveJSONSchema = <SCHEMA extends PrimitiveSchema>(
       const { enum: enumValues } = schema.props
 
       return {
+        ...meta,
         type: schema.type,
         ...(enumValues !== undefined ? { enum: enumValues } : {})
       } as PrimitiveJSONSchema<SCHEMA>

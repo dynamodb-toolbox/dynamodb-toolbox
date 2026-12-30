@@ -10,6 +10,7 @@ export interface Transformer<
 > {
   encode: (decoded: DECODED) => ENCODED
   decode: (encoded: ENCODED) => DECODED_CONSTRAINT
+  encodeJSONSchema?: (decodedJSONSchema: Record<string, unknown>) => Record<string, unknown>
 }
 
 /**
@@ -22,6 +23,14 @@ export interface TypedTransformer<
   TYPE_MODIFIER extends Fn = Fn
 > extends Transformer<DECODED_CONSTRAINT, DECODED, ENCODED> {
   _typeModifier: TYPE_MODIFIER
+}
+
+/**
+ * `encodeJSONSchema` method that also carries a type-level modifier describing its effect on the JSON Schema.
+ */
+export interface JSONSchemaEncoder<JSON_SCHEMA_MODIFIER extends Fn = Fn> {
+  _jsonSchemaModifier: JSON_SCHEMA_MODIFIER
+  encodeJSONSchema: NonNullable<Transformer['encodeJSONSchema']>
 }
 
 /**

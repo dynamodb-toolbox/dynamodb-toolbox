@@ -1,12 +1,17 @@
 import type { AnySchema } from '~/schema/index.js'
+import type { Transformer } from '~/transformers/index.js'
 
-import { getJSONSchemaMeta } from '../utils.js'
 import type { JSONSchemaMeta } from '../utils.js'
+import { getJSONSchemaMeta } from '../utils.js'
+import type { WithJSONSchemaEncoding } from './utils.js'
 
 /**
  * JSON Schema of a transformed `any` value.
  */
-export type TransformedAnyJSONSchema<SCHEMA extends AnySchema> = JSONSchemaMeta<SCHEMA>
+export type TransformedAnyJSONSchema<SCHEMA extends AnySchema> = WithJSONSchemaEncoding<
+  SCHEMA,
+  JSONSchemaMeta<SCHEMA>
+>
 
 /**
  * Build the JSON Schema of a transformed `any` value.
@@ -15,8 +20,11 @@ export const getTransformedAnyJSONSchema = <SCHEMA extends AnySchema>(
   schema: SCHEMA
 ): TransformedAnyJSONSchema<SCHEMA> => {
   const meta = getJSONSchemaMeta(schema)
+  const transformer = schema.props.transform as Transformer | undefined
 
-  // TODO: Transforms like jsonStringify ?
+  if (transformer?.encodeJSONSchema === undefined) {
+    return meta as TransformedAnyJSONSchema<SCHEMA>
+  }
 
-  return meta
+  return transformer.encodeJSONSchema(meta) as TransformedAnyJSONSchema<SCHEMA>
 }

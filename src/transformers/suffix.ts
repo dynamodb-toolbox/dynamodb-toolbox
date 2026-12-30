@@ -1,8 +1,8 @@
-import type { Strings } from 'hotscript'
+import type { Objects, Strings } from 'hotscript'
 
 import type { Piped } from './pipe.js'
 import { pipe } from './pipe.js'
-import type { SerializableTransformer, Transformer } from './transformer.js'
+import type { JSONSchemaEncoder, SerializableTransformer, Transformer } from './transformer.js'
 
 interface SuffixerOptions<DELIMITER extends string> {
   delimiter?: DELIMITER
@@ -20,18 +20,21 @@ export interface SuffixerDTO {
 /**
  * Transformer that appends a suffix (joined by a delimiter) to a string value.
  */
-export class Suffixer<
-  SUFFIX extends string,
-  DELIMITER extends string = '#'
-> implements SerializableTransformer<
-  string,
-  string,
-  string,
-  Strings.Append<`${DELIMITER}${SUFFIX}`>,
-  SuffixerDTO
-> {
+export class Suffixer<SUFFIX extends string, DELIMITER extends string = '#'>
+  implements
+    SerializableTransformer<
+      string,
+      string,
+      string,
+      Strings.Append<`${DELIMITER}${SUFFIX}`>,
+      SuffixerDTO
+    >,
+    JSONSchemaEncoder<Objects.Update<'type', 'string'>>
+{
   // @ts-expect-error
   _typeModifier: Strings.Append<`${DELIMITER}${SUFFIX}`>
+  // @ts-expect-error
+  _jsonSchemaModifier: Objects.Update<'type', 'string'>
   transformerId: 'suffix'
   suffix: SUFFIX
   delimiter: DELIMITER
@@ -59,6 +62,13 @@ export class Suffixer<
     return encoded.endsWith(`${this.delimiter}${this.suffix}`)
       ? encoded.slice(0, encoded.length - this.delimiter.length - this.suffix.length)
       : encoded
+  }
+
+  /**
+   * Set the `type` of the decoded value's JSON Schema to `string`.
+   */
+  encodeJSONSchema(decodedJSONSchema: Record<string, unknown>): Record<string, unknown> {
+    return { ...decodedJSONSchema, type: 'string' }
   }
 
   /**
