@@ -1,7 +1,8 @@
-import type { Constant, Fn } from 'hotscript'
+import type { Constant, Fn, Identity } from 'hotscript'
 
 import type {
   ITransformerDTO,
+  JSONSchemaEncoder,
   SerializableTransformer,
   Transformer,
   TypedTransformer
@@ -17,13 +18,37 @@ export type TypeModifier<TRANSFORMER extends Transformer> = TRANSFORMER extends 
 /**
  * Extract the type-level modifiers applied by a tuple of `Transformer`s.
  */
-export type TypeModifiers<
+export type TypeModifierRec<
   TRANSFORMERS extends Transformer[],
   FNS extends Fn[] = []
 > = TRANSFORMERS extends [infer TRANSFORMERS_HEAD, ...infer TRANSFORMERS_TAIL]
   ? TRANSFORMERS_HEAD extends Transformer
     ? TRANSFORMERS_TAIL extends Transformer[]
-      ? TypeModifiers<TRANSFORMERS_TAIL, [...FNS, TypeModifier<TRANSFORMERS_HEAD>]>
+      ? TypeModifierRec<TRANSFORMERS_TAIL, [...FNS, TypeModifier<TRANSFORMERS_HEAD>]>
+      : never
+    : never
+  : FNS
+
+/**
+ * Extract the type-level modifier applied by a `Transformer` to the JSON Schema of its value.
+ */
+export type JSONSchemaModifier<TRANSFORMER extends Transformer> =
+  TRANSFORMER extends JSONSchemaEncoder
+    ? TRANSFORMER['_jsonSchemaModifier']
+    : TRANSFORMER extends { encodeJSONSchema: (...args: any[]) => unknown }
+      ? Constant<ReturnType<TRANSFORMER['encodeJSONSchema']>>
+      : Identity
+
+/**
+ * Extract the type-level modifiers applied by a tuple of `Transformer`s to the JSON Schema of their value.
+ */
+export type JSONSchemaModifierRec<
+  TRANSFORMERS extends Transformer[],
+  FNS extends Fn[] = []
+> = TRANSFORMERS extends [infer TRANSFORMERS_HEAD, ...infer TRANSFORMERS_TAIL]
+  ? TRANSFORMERS_HEAD extends Transformer
+    ? TRANSFORMERS_TAIL extends Transformer[]
+      ? JSONSchemaModifierRec<TRANSFORMERS_TAIL, [...FNS, JSONSchemaModifier<TRANSFORMERS_HEAD>]>
       : never
     : never
   : FNS
@@ -38,13 +63,13 @@ export type TransformerDTO<TRANSFORMER extends SerializableTransformer> = Return
 /**
  * Extract the DTO types produced by a tuple of `SerializableTransformer`s.
  */
-export type TransformerDTOs<
+export type TransformerDTORec<
   TRANSFORMERS extends SerializableTransformer[],
   DTOS extends ITransformerDTO[] = []
 > = TRANSFORMERS extends [infer TRANSFORMERS_HEAD, ...infer TRANSFORMERS_TAIL]
   ? TRANSFORMERS_HEAD extends SerializableTransformer
     ? TRANSFORMERS_TAIL extends SerializableTransformer[]
-      ? TransformerDTOs<TRANSFORMERS_TAIL, [...DTOS, TransformerDTO<TRANSFORMERS_HEAD>]>
+      ? TransformerDTORec<TRANSFORMERS_TAIL, [...DTOS, TransformerDTO<TRANSFORMERS_HEAD>]>
       : never
     : never
   : DTOS

@@ -1,3 +1,8 @@
-export type { Transformer, TypedTransformer, SerializableTransformer } from './transformer.js'
-export type { TransformerDTO, TypeModifier } from './types.js'
+export type {
+  Transformer,
+  TypedTransformer,
+  JSONSchemaEncoder,
+  SerializableTransformer
+} from './transformer.js'
+export type { TransformerDTO, TypeModifier, JSONSchemaModifier } from './types.js'
 export { isSerializableTransformer } from './utils.js'

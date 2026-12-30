@@ -29,12 +29,12 @@ describe('jsonSchemer - formattedItem', () => {
       binary: string(),
       set: set(string()),
       list: list(string()),
+      tuple: tuple(string(), number()),
       map: map({
         str: string(),
         num: number()
       }),
       record: record(string(), string()),
-      tuple: tuple(string(), number()),
       anyOf: anyOf(nul(), string())
     }).meta({ title: 'Title', description: 'Desc', examples: ['ex'], custom: 'prop' })
 
@@ -46,12 +46,12 @@ describe('jsonSchemer - formattedItem', () => {
       examples: string[]
       type: 'object'
       properties: {
-        string: { type: 'string' }
-        number: { type: 'number' }
-        boolean: { type: 'boolean' }
-        any: {}
-        binary: { type: 'string' }
         optional: { type: 'string' }
+        any: {}
+        boolean: { type: 'boolean' }
+        number: { type: 'number' }
+        string: { type: 'string' }
+        binary: { type: 'string' }
         set: {
           type: 'array'
           items: { type: 'string' }
@@ -60,6 +60,12 @@ describe('jsonSchemer - formattedItem', () => {
         list: {
           type: 'array'
           items: { type: 'string' }
+        }
+        tuple: {
+          type: 'array'
+          items: [{ type: 'string' }, { type: 'number' }]
+          minItems: 2
+          maxItems: 2
         }
         map: {
           type: 'object'
@@ -74,25 +80,19 @@ describe('jsonSchemer - formattedItem', () => {
           propertyNames: { type: 'string' }
           additionalProperties: { type: 'string' }
         }
-        tuple: {
-          type: 'array'
-          items: [{ type: 'string' }, { type: 'number' }]
-          minItems: 2
-          maxItems: 2
-        }
         anyOf: { anyOf: [{ type: 'null' }, { type: 'string' }] }
       }
       required: (
-        | 'string'
-        | 'number'
-        | 'boolean'
         | 'any'
+        | 'boolean'
+        | 'number'
+        | 'string'
         | 'binary'
         | 'set'
         | 'list'
+        | 'tuple'
         | 'map'
         | 'record'
-        | 'tuple'
         | 'anyOf'
       )[]
     }
@@ -103,12 +103,12 @@ describe('jsonSchemer - formattedItem', () => {
       examples: ['ex'],
       type: 'object',
       properties: {
-        string: { type: 'string' },
-        number: { type: 'number' },
-        boolean: { type: 'boolean' },
-        any: {},
-        binary: { type: 'string' },
         optional: { type: 'string' },
+        any: {},
+        boolean: { type: 'boolean' },
+        number: { type: 'number' },
+        string: { type: 'string' },
+        binary: { type: 'string' },
         set: {
           type: 'array',
           items: { type: 'string' },
@@ -117,6 +117,12 @@ describe('jsonSchemer - formattedItem', () => {
         list: {
           type: 'array',
           items: { type: 'string' }
+        },
+        tuple: {
+          type: 'array',
+          items: [{ type: 'string' }, { type: 'number' }],
+          minItems: 2,
+          maxItems: 2
         },
         map: {
           type: 'object',
@@ -131,12 +137,6 @@ describe('jsonSchemer - formattedItem', () => {
           propertyNames: { type: 'string' },
           additionalProperties: { type: 'string' }
         },
-        tuple: {
-          type: 'array',
-          items: [{ type: 'string' }, { type: 'number' }],
-          minItems: 2,
-          maxItems: 2
-        },
         anyOf: { anyOf: [{ type: 'null' }, { type: 'string' }] }
       },
       required: [
@@ -147,9 +147,9 @@ describe('jsonSchemer - formattedItem', () => {
         'binary',
         'set',
         'list',
+        'tuple',
         'map',
         'record',
-        'tuple',
         'anyOf'
       ]
     }

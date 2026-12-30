@@ -57,7 +57,10 @@ export { PathParser } from './schema/actions/parsePaths/index.js'
 export { ConditionParser } from './schema/actions/parseCondition/index.js'
 export type { SchemaCondition } from './schema/actions/parseCondition/index.js'
 export { JSONSchemer } from './schema/actions/jsonSchemer/index.js'
-export type { FormattedValueJSONSchema } from './schema/actions/jsonSchemer/index.js'
+export type {
+  FormattedValueJSONSchema,
+  TransformedValueJSONSchema
+} from './schema/actions/jsonSchemer/index.js'
 export { SchemaDTO } from './schema/actions/dto/index.js'
 export type { ItemSchemaDTO, ISchemaDTO } from './schema/actions/dto/index.js'
 export { fromSchemaDTO } from './schema/actions/fromDTO/index.js'
@@ -234,8 +237,10 @@ export { DynamoDBToolboxError } from './errors/index.js'
 export type {
   Transformer,
   TypedTransformer,
+  JSONSchemaEncoder,
   SerializableTransformer,
   TypeModifier,
+  JSONSchemaModifier,
   TransformerDTO
 } from './transformers/index.js'
 export { isSerializableTransformer } from './transformers/index.js'

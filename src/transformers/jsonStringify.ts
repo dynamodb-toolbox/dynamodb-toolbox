@@ -1,8 +1,8 @@
-import type { Constant } from 'hotscript'
+import type { Constant, Objects } from 'hotscript'
 
 import type { Piped } from './pipe.js'
 import { pipe } from './pipe.js'
-import type { SerializableTransformer, Transformer } from './transformer.js'
+import type { JSONSchemaEncoder, SerializableTransformer, Transformer } from './transformer.js'
 
 interface JSONStringifierOptions {
   space?: string | number
@@ -21,15 +21,15 @@ export interface JSONStringifierDTO {
 /**
  * Transformer that encodes values to JSON strings and decodes them back.
  */
-export class JSONStringifier implements SerializableTransformer<
-  unknown,
-  unknown,
-  string,
-  Constant<string>,
-  JSONStringifierDTO
-> {
+export class JSONStringifier
+  implements
+    SerializableTransformer<unknown, unknown, string, Constant<string>, JSONStringifierDTO>,
+    JSONSchemaEncoder<Objects.Update<'type', 'string'>>
+{
   // @ts-expect-error
   _typeModifier: Constant<string>
+  // @ts-expect-error
+  _jsonSchemaModifier: Objects.Update<'type', 'string'>
   transformerId: 'jsonStringify'
   space?: string | number
   replacer?: (this: any, key: string, value: any) => any
@@ -57,6 +57,13 @@ export class JSONStringifier implements SerializableTransformer<
    */
   decode(encoded: string): unknown {
     return JSON.parse(encoded, this.reviver)
+  }
+
+  /**
+   * Set the `type` of the decoded value's JSON Schema to `string`.
+   */
+  encodeJSONSchema(decodedJSONSchema: Record<string, unknown>): Record<string, unknown> {
+    return { ...decodedJSONSchema, type: 'string' }
   }
 
   /**

@@ -10,10 +10,10 @@ export type IndexNames<
   TABLE extends Table = Table,
   INDEX_TYPE extends 'local' | 'global' = 'local' | 'global'
 > = {
-  [KEY in keyof TABLE['indexes'] & string]: TABLE['indexes'][KEY]['type'] extends INDEX_TYPE
+  [KEY in Extract<keyof TABLE['indexes'], string>]: TABLE['indexes'][KEY]['type'] extends INDEX_TYPE
     ? KEY
     : never
-}[keyof TABLE['indexes'] & string]
+}[Extract<keyof TABLE['indexes'], string>]
 
 /**
  * Returns a specific index of a Table

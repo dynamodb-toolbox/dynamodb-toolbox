@@ -6,22 +6,8 @@ import type {
   Transformer,
   TypedTransformer
 } from './transformer.js'
-import type { TransformerDTOs, TypeModifiers } from './types.js'
+import type { JSONSchemaModifierRec, TransformerDTORec, TypeModifierRec } from './types.js'
 import { isSerializableTransformer } from './utils.js'
-
-type Fn = (arg: unknown) => unknown
-
-const composeLeft =
-  (left: Fn, right: Fn): Fn =>
-  arg =>
-    right(left(arg))
-
-const composeRight =
-  (left: Fn, right: Fn): Fn =>
-  arg =>
-    left(right(arg))
-
-const identity: Fn = arg => arg
 
 /**
  * Transformer that composes a sequence of transformers, encoding left-to-right.
@@ -30,21 +16,15 @@ export class Pipe<TRANSFORMERS extends Transformer[] = Transformer[]> implements
   ReturnType<TRANSFORMERS[0]['decode']>,
   Parameters<TRANSFORMERS[0]['encode']>[0],
   ReturnType<LastTransformer<TRANSFORMERS>['encode']>,
-  ComposeLeft<TypeModifiers<TRANSFORMERS>>
+  ComposeLeft<TypeModifierRec<TRANSFORMERS>>
 > {
   // @ts-expect-error
-  _typeModifier: ComposeLeft<TypeModifiers<TRANSFORMERS>>
+  _typeModifier: ComposeLeft<TypeModifierRec<TRANSFORMERS>>
+  // @ts-expect-error
+  _jsonSchemaModifier: ComposeLeft<JSONSchemaModifierRec<TRANSFORMERS>>
 
   transformerId: 'pipe'
   transformers: TRANSFORMERS
-
-  encode: (
-    decoded: Parameters<TRANSFORMERS[0]['encode']>[0]
-  ) => ReturnType<LastTransformer<TRANSFORMERS>['encode']>
-
-  decode: (
-    encoded: ReturnType<LastTransformer<TRANSFORMERS>['encode']>
-  ) => ReturnType<TRANSFORMERS[0]['decode']>
 
   /**
    * Create a `Pipe` composing the given transformers in order.
@@ -52,14 +32,40 @@ export class Pipe<TRANSFORMERS extends Transformer[] = Transformer[]> implements
   constructor(transformers: TRANSFORMERS) {
     this.transformerId = 'pipe'
     this.transformers = transformers
+  }
 
-    this.encode = this.transformers
-      .map(transformer => (arg: unknown) => transformer.encode(arg))
-      .reduce(composeLeft, identity)
+  /**
+   * Encode a value with each transformer in order.
+   */
+  encode(
+    decoded: Parameters<TRANSFORMERS[0]['encode']>[0]
+  ): ReturnType<LastTransformer<TRANSFORMERS>['encode']> {
+    return this.transformers.reduce<unknown>(
+      (value, transformer) => transformer.encode(value),
+      decoded
+    ) as ReturnType<LastTransformer<TRANSFORMERS>['encode']>
+  }
 
-    this.decode = this.transformers
-      .map(transformer => (arg: unknown) => transformer.decode(arg))
-      .reduce(composeRight, identity)
+  /**
+   * Decode a value with each transformer in reverse order.
+   */
+  decode(
+    encoded: ReturnType<LastTransformer<TRANSFORMERS>['encode']>
+  ): ReturnType<TRANSFORMERS[0]['decode']> {
+    return this.transformers.reduceRight<unknown>(
+      (value, transformer) => transformer.decode(value),
+      encoded
+    ) as ReturnType<TRANSFORMERS[0]['decode']>
+  }
+
+  /**
+   * Apply the JSON Schema encoding of each transformer in order, skipping those without one.
+   */
+  encodeJSONSchema(decodedJSONSchema: Record<string, unknown>): Record<string, unknown> {
+    return this.transformers.reduce(
+      (jsonSchema, transformer) => transformer.encodeJSONSchema?.(jsonSchema) ?? jsonSchema,
+      decodedJSONSchema
+    )
   }
 
   /**
@@ -84,8 +90,8 @@ export class SerializablePipe<
       ReturnType<TRANSFORMERS[0]['decode']>,
       Parameters<TRANSFORMERS[0]['encode']>[0],
       ReturnType<LastTransformer<TRANSFORMERS>['encode']>,
-      ComposeLeft<TypeModifiers<TRANSFORMERS>>,
-      PipeDTO<TransformerDTOs<TRANSFORMERS>>
+      ComposeLeft<TypeModifierRec<TRANSFORMERS>>,
+      PipeDTO<TransformerDTORec<TRANSFORMERS>>
     >
 {
   /**
@@ -102,7 +108,7 @@ export class SerializablePipe<
     return {
       transformerId: this.transformerId,
       transformers: this.transformers.map(transformer => transformer.toJSON())
-    } as PipeDTO<TransformerDTOs<TRANSFORMERS>>
+    } as PipeDTO<TransformerDTORec<TRANSFORMERS>>
   }
 }
 

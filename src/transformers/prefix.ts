@@ -1,8 +1,8 @@
-import type { Strings } from 'hotscript'
+import type { Objects, Strings } from 'hotscript'
 
 import type { Piped } from './pipe.js'
 import { pipe } from './pipe.js'
-import type { SerializableTransformer, Transformer } from './transformer.js'
+import type { JSONSchemaEncoder, SerializableTransformer, Transformer } from './transformer.js'
 
 interface PrefixerOptions<DELIMITER extends string> {
   delimiter?: DELIMITER
@@ -20,18 +20,21 @@ export interface PrefixerDTO {
 /**
  * Transformer that prepends a prefix (joined by a delimiter) to a string value.
  */
-export class Prefixer<
-  PREFIX extends string,
-  DELIMITER extends string = '#'
-> implements SerializableTransformer<
-  string,
-  string,
-  string,
-  Strings.Prepend<`${PREFIX}${DELIMITER}`>,
-  PrefixerDTO
-> {
+export class Prefixer<PREFIX extends string, DELIMITER extends string = '#'>
+  implements
+    SerializableTransformer<
+      string,
+      string,
+      string,
+      Strings.Prepend<`${PREFIX}${DELIMITER}`>,
+      PrefixerDTO
+    >,
+    JSONSchemaEncoder<Objects.Update<'type', 'string'>>
+{
   // @ts-expect-error
   _typeModifier: Strings.Prepend<`${PREFIX}${DELIMITER}`>
+  // @ts-expect-error
+  _jsonSchemaModifier: Objects.Update<'type', 'string'>
   transformerId: 'prefix'
   prefix: PREFIX
   delimiter: DELIMITER
@@ -59,6 +62,13 @@ export class Prefixer<
     return encoded.startsWith(`${this.prefix}${this.delimiter}`)
       ? encoded.slice(this.prefix.length + this.delimiter.length)
       : encoded
+  }
+
+  /**
+   * Set the `type` of the decoded value's JSON Schema to `string`.
+   */
+  encodeJSONSchema(decodedJSONSchema: Record<string, unknown>): Record<string, unknown> {
+    return { ...decodedJSONSchema, type: 'string' }
   }
 
   /**

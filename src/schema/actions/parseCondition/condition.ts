@@ -476,12 +476,12 @@ export type MapSchemaCondition<
   | (MapSchema extends SCHEMA
       ? never
       : {
-          [KEY in keyof SCHEMA['attributes'] & string]: AttrCondition<
+          [KEY in Extract<keyof SCHEMA['attributes'], string>]: AttrCondition<
             AppendKey<ATTR_PATH, KEY>,
             SCHEMA['attributes'][KEY],
             ALL_PATHS
           >
-        }[keyof SCHEMA['attributes'] & string])
+        }[Extract<keyof SCHEMA['attributes'], string>])
   // "If the attribute is of type `List` or `Map`, `size` returns the number of child elements.""
   | SizeCondition<ATTR_PATH, ALL_PATHS>
 

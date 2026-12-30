@@ -1,7 +1,7 @@
 import type { AnySchema } from '~/schema/index.js'
 
-import type { JSONSchemaMeta } from './utils.js'
-import { getJSONSchemaMeta } from './utils.js'
+import type { JSONSchemaMeta } from '../utils.js'
+import { getJSONSchemaMeta } from '../utils.js'
 
 /**
  * JSON Schema of a formatted `any` value.

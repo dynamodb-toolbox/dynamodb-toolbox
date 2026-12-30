@@ -11,6 +11,8 @@ import type {
   TupleSchema
 } from '~/schema/index.js'
 
+import type { PrimitiveJSONSchema } from '../utils.js'
+import { getPrimitiveJSONSchema } from '../utils.js'
 import type { FormattedAnyJSONSchema } from './any.js'
 import { getFormattedAnyJSONSchema } from './any.js'
 import type { FormattedAnyOfJSONSchema } from './anyOf.js'
@@ -21,8 +23,6 @@ import type { FormattedListJSONSchema } from './list.js'
 import { getFormattedListJSONSchema } from './list.js'
 import type { FormattedMapJSONSchema } from './map.js'
 import { getFormattedMapJSONSchema } from './map.js'
-import type { FormattedPrimitiveJSONSchema } from './primitive.js'
-import { getFormattedPrimitiveJSONSchema } from './primitive.js'
 import type { FormattedRecordJSONSchema } from './record.js'
 import { getFormattedRecordJSONSchema } from './record.js'
 import type { FormattedSetJSONSchema } from './set.js'
@@ -44,7 +44,7 @@ export const getFormattedValueJSONSchema = <SCHEMA extends Schema>(
     case 'number':
     case 'string':
     case 'binary':
-      return getFormattedPrimitiveJSONSchema(schema) as FormattedValueJSONSchema<SCHEMA>
+      return getPrimitiveJSONSchema(schema) as FormattedValueJSONSchema<SCHEMA>
     case 'set':
       return getFormattedSetJSONSchema(schema) as FormattedValueJSONSchema<SCHEMA>
     case 'list':
@@ -68,7 +68,7 @@ export const getFormattedValueJSONSchema = <SCHEMA extends Schema>(
 export type FormattedValueJSONSchema<SCHEMA extends Schema> = Schema extends SCHEMA
   ? Record<string, unknown>
   : | (SCHEMA extends AnySchema ? FormattedAnyJSONSchema<SCHEMA> : never)
-    | (SCHEMA extends PrimitiveSchema ? FormattedPrimitiveJSONSchema<SCHEMA> : never)
+    | (SCHEMA extends PrimitiveSchema ? PrimitiveJSONSchema<SCHEMA> : never)
     | (SCHEMA extends SetSchema ? FormattedSetJSONSchema<SCHEMA> : never)
     | (SCHEMA extends ListSchema ? FormattedListJSONSchema<SCHEMA> : never)
     | (SCHEMA extends TupleSchema ? FormattedTupleJSONSchema<SCHEMA> : never)
