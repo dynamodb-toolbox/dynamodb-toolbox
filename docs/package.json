@@ -18,8 +18,8 @@
     "@docusaurus/plugin-google-gtag": "3.10.2",
     "@docusaurus/preset-classic": "3.10.2",
     "@docusaurus/theme-mermaid": "3.10.2",
-    "mermaid": "11.17.0",
     "clsx": "^2.1.1",
+    "mermaid": "11.17.0",
     "prism-react-renderer": "^2.4.1",
     "react": "18.3.1",
     "react-dom": "18.3.1",
@@ -35,7 +35,10 @@
     },
     "tinypool": "^2.2.0",
     "qs": "^6.17.1",
-    "katex": "^0.19.1"
+    "katex": "^0.19.1",
+    "websocket-driver": "^0.8.3",
+    "parse5": "^8.1.1",
+    "css-what": "^8.1.0"
   },
   "browserslist": {
     "production": [
