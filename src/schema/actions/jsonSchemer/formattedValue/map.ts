@@ -2,10 +2,11 @@ import type { MapSchema } from '~/schema/index.js'
 import type { ComputeObject } from '~/types/computeObject.js'
 import type { OmitKeys } from '~/types/omitKeys.js'
 
+import type { JSONSchemaMeta } from '../utils.js'
+import { getJSONSchemaMeta } from '../utils.js'
 import type { FormattedValueJSONSchema } from './schema.js'
 import { getFormattedValueJSONSchema } from './schema.js'
-import type { JSONSchemaMeta, RequiredProperties } from './utils.js'
-import { getJSONSchemaMeta } from './utils.js'
+import type { RequiredProperties } from './utils.js'
 
 /**
  * JSON Schema of a formatted `map` value.

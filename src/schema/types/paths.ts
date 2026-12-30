@@ -105,10 +105,10 @@ type MapSchemaPaths<
 > = MapSchema extends SCHEMA
   ? string
   : {
-      [KEY in keyof SCHEMA['attributes'] & string]:
+      [KEY in Extract<keyof SCHEMA['attributes'], string>]:
         | AppendKey<SCHEMA_PATH, KEY>
         | SchemaPaths<SCHEMA['attributes'][KEY], AppendKey<SCHEMA_PATH, KEY>>
-    }[keyof SCHEMA['attributes'] & string]
+    }[Extract<keyof SCHEMA['attributes'], string>]
 
 type RecordSchemaPaths<
   SCHEMA extends RecordSchema,

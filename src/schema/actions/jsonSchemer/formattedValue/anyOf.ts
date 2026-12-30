@@ -1,10 +1,10 @@
 import type { AnyOfSchema } from '~/schema/index.js'
 import type { ComputeObject } from '~/types/computeObject.js'
 
+import type { JSONSchemaMeta } from '../utils.js'
+import { getJSONSchemaMeta } from '../utils.js'
 import type { FormattedValueJSONSchemaRec } from './schema.js'
 import { getFormattedValueJSONSchema } from './schema.js'
-import type { JSONSchemaMeta } from './utils.js'
-import { getJSONSchemaMeta } from './utils.js'
 
 /**
  * JSON Schema of a formatted `anyOf` value.
