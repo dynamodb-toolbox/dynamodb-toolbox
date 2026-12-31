@@ -1,3 +1,4 @@
+import { binaryToBase64 } from '~/schema/actions/utils/binaryToBase64.js'
 import type { PrimitiveSchema } from '~/schema/index.js'
 import { isSerializableTransformer } from '~/transformers/index.js'
 import { isBigInt } from '~/utils/validation/isBigInt.js'
@@ -21,6 +22,7 @@ export const getPrimitiveSchemaDTO = (schema: PrimitiveSchema): PrimitiveSchemaD
     ...(key !== undefined && key !== false ? { key } : {}),
     ...(savedAs !== undefined ? { savedAs } : {}),
     ...(meta !== undefined ? { meta } : {}),
+    ...(schema.type === 'number' && schema.props.big ? { big: true } : {}),
     ...(transform !== undefined
       ? {
           transform: isSerializableTransformer(transform)
@@ -35,9 +37,8 @@ export const getPrimitiveSchemaDTO = (schema: PrimitiveSchema): PrimitiveSchemaD
   if (props.enum) {
     switch (schema.type) {
       case 'binary': {
-        const textDecoder = new TextDecoder('utf8')
         // @ts-ignore type inference can be improved here
-        attrDTO.enum = (props.enum as Uint8Array[]).map(value => btoa(textDecoder.decode(value)))
+        attrDTO.enum = (props.enum as Uint8Array[]).map(binaryToBase64)
         break
       }
       case 'number': {

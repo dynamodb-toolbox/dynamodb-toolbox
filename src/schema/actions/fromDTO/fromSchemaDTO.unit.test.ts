@@ -1,4 +1,5 @@
 import type { ItemSchemaDTO } from '~/schema/actions/dto/index.js'
+import { JSONSchemer } from '~/schema/actions/jsonSchemer/index.js'
 import {
   AnyOfSchema,
   BinarySchema,
@@ -109,5 +110,74 @@ describe('fromDTO - schema', () => {
 
     expect(attributes.tuple).toBeInstanceOf(TupleSchema)
     expect((attributes.tuple as TupleSchema).props.strict).toBe(true)
+  })
+
+  test('drops custom transformers of all primitives', () => {
+    const transform = { transformerId: 'custom' } as const
+    const schema = fromSchemaDTO({
+      type: 'item',
+      attributes: {
+        null: { type: 'null', transform },
+        boolean: { type: 'boolean', enum: [true], transform },
+        number: { type: 'number', enum: [1], transform },
+        string: { type: 'string', enum: ['foo'], transform },
+        binary: { type: 'binary', enum: ['AQID'], transform },
+        piped: {
+          type: 'boolean',
+          enum: [true],
+          transform: { transformerId: 'pipe', transformers: [transform] }
+        }
+      }
+    }) as ItemSchema
+
+    for (const attribute of Object.values(schema.attributes)) {
+      expect(attribute.props).not.toHaveProperty('transform')
+    }
+
+    expect(new JSONSchemer(schema).transformedValueSchema().properties).toStrictEqual({
+      null: { type: 'null' },
+      boolean: { type: 'boolean', enum: [true] },
+      number: { type: 'number', enum: [1] },
+      string: { type: 'string', enum: ['foo'] },
+      binary: { type: 'string', enum: ['AQID'] },
+      piped: { type: 'boolean', enum: [true] }
+    })
+  })
+
+  test('rebuilds serializable transformers of non-string primitives', () => {
+    const schema = fromSchemaDTO({
+      type: 'item',
+      attributes: {
+        boolean: {
+          type: 'boolean',
+          enum: [true],
+          transform: { transformerId: 'pipe', transformers: [{ transformerId: 'jsonStringify' }] }
+        }
+      }
+    }) as ItemSchema
+
+    expect(new JSONSchemer(schema).transformedValueSchema().properties).toStrictEqual({
+      boolean: { type: 'string', enum: ['true'] }
+    })
+  })
+
+  test('only rebuilds bigint enums of big numbers', () => {
+    const schema = fromSchemaDTO({
+      type: 'item',
+      attributes: {
+        number: { type: 'number', enum: [1, '2'] },
+        big: { type: 'number', big: true, enum: [1, '2'] }
+      }
+    }) as ItemSchema
+
+    expect((schema.attributes.number as NumberSchema).props.enum).toStrictEqual([1, 2])
+    expect((schema.attributes.big as NumberSchema).props.enum).toStrictEqual([1, BigInt(2)])
+    expect(() => schema.check()).not.toThrow()
+
+    const { properties } = new JSONSchemer(schema).transformedValueSchema()
+    expect(JSON.parse(JSON.stringify(properties))).toStrictEqual({
+      number: { type: 'number', enum: [1, 2] },
+      big: { type: ['number', 'string'], enum: [1, '2'] }
+    })
   })
 })
