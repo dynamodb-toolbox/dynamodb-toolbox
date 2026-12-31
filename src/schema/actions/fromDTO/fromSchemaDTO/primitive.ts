@@ -1,14 +1,10 @@
-import type { ISchemaDTO, StringSchemaTransformerDTO } from '~/schema/actions/dto/index.js'
+import type { ISchemaDTO } from '~/schema/actions/dto/index.js'
 import { binary } from '~/schema/binary/index.js'
 import { boolean } from '~/schema/boolean/index.js'
 import type { PrimitiveSchema } from '~/schema/index.js'
 import { nul } from '~/schema/null/index.js'
 import { number } from '~/schema/number/index.js'
 import { string } from '~/schema/string/index.js'
-import { pipe } from '~/transformers/pipe.js'
-import { prefix } from '~/transformers/prefix.js'
-import { suffix } from '~/transformers/suffix.js'
-import type { Transformer } from '~/transformers/transformer.js'
 import { isString } from '~/utils/validation/isString.js'
 
 import { fromTransformerDTO } from './transformer.js'
@@ -24,13 +20,26 @@ const charCodeAt0 = (str: string): number => str.charCodeAt(0)
  * @debt feature "handle defaults, links & validators"
  */
 export const fromPrimitiveSchemaDTO = (dto: PrimitiveSchemaDTO): PrimitiveSchema => {
-  const { keyDefault, putDefault, updateDefault, keyLink, putLink, updateLink, ...props } = dto
+  const {
+    keyDefault,
+    putDefault,
+    updateDefault,
+    keyLink,
+    putLink,
+    updateLink,
+    transform,
+    ...dtoProps
+  } = dto
   keyDefault
   putDefault
   updateDefault
   keyLink
   putLink
   updateLink
+
+  // Custom transformers cannot be rebuilt from their DTO, so they are dropped
+  const transformer = transform !== undefined ? fromTransformerDTO(transform) : null
+  const props = { ...dtoProps, ...(transformer ? { transform: transformer } : {}) }
 
   switch (props.type) {
     case 'null': {
@@ -43,21 +52,17 @@ export const fromPrimitiveSchemaDTO = (dto: PrimitiveSchemaDTO): PrimitiveSchema
       const { enum: _enum, ...rest } = props
       const schema = number(rest)
 
-      return _enum
+      if (!_enum) {
+        return schema
+      }
+
+      return rest.big
         ? schema.enum(..._enum.map(value => (isString(value) ? BigInt(value) : value)))
-        : schema
+        : schema.enum(..._enum.map(Number))
     }
     case 'string': {
-      const { enum: _enum, transform, ...rest } = props
-      let schema = string(rest)
-
-      if (transform !== undefined) {
-        const transformer = fromStringSchemaTransformerDTO(transform)
-
-        if (transformer !== null) {
-          schema = schema.transform(transformer)
-        }
-      }
+      const { enum: _enum, ...rest } = props
+      const schema = string(rest)
 
       return _enum ? schema.enum(..._enum) : schema
     }
@@ -73,42 +78,5 @@ export const fromPrimitiveSchemaDTO = (dto: PrimitiveSchemaDTO): PrimitiveSchema
         ..._enum.map(value => new Uint8Array(atob(value).split('').map(charCodeAt0)))
       )
     }
-  }
-}
-
-const fromStringSchemaTransformerDTO = (
-  transformerDTO: StringSchemaTransformerDTO
-): Transformer<string> | null => {
-  try {
-    switch (transformerDTO.transformerId) {
-      case 'custom':
-        return null
-      case 'prefix': {
-        const { prefix: _prefix, delimiter } = transformerDTO
-        return prefix(_prefix, { delimiter })
-      }
-      case 'suffix': {
-        const { suffix: _suffix, delimiter } = transformerDTO
-        return suffix(_suffix, { delimiter })
-      }
-      case 'pipe': {
-        const { transformers: transformerDTOs } = transformerDTO
-        const transformers: Transformer<string>[] = []
-
-        for (const transformerDTO of transformerDTOs) {
-          const transformer = fromTransformerDTO(transformerDTO)
-
-          if (transformer === null) {
-            return null
-          }
-
-          transformers.push(transformer)
-        }
-
-        return pipe(...transformers)
-      }
-    }
-  } catch {
-    return null
   }
 }

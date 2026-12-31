@@ -1,5 +1,6 @@
 import type { Call } from 'hotscript'
 
+import { binaryToBase64 } from '~/schema/actions/utils/binaryToBase64.js'
 import type { PrimitiveSchema, ResolvedPrimitiveSchema } from '~/schema/index.js'
 import type { Transformer, TypeModifier } from '~/transformers/index.js'
 import type { ComputeObject } from '~/types/computeObject.js'
@@ -7,7 +8,7 @@ import { isBigInt } from '~/utils/validation/isBigInt.js'
 import { isBinary } from '~/utils/validation/isBinary.js'
 
 import type { JSONSchemaMeta, PrimitiveJSONSchema, PrimitiveJSONSchemaEnum } from '../utils.js'
-import { binaryToBase64, getJSONSchemaMeta, getPrimitiveJSONSchema } from '../utils.js'
+import { getJSONSchemaMeta, getPrimitiveJSONSchema } from '../utils.js'
 import type { WithJSONSchemaEncoding } from './utils.js'
 
 /**

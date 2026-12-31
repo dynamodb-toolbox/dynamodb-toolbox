@@ -1,4 +1,5 @@
-import { binary, string } from '~/schema/index.js'
+import { fromSchemaDTO } from '~/schema/actions/fromDTO/fromSchemaDTO/index.js'
+import { binary, number, string } from '~/schema/index.js'
 import { prefix } from '~/transformers/prefix.js'
 
 import { getPrimitiveSchemaDTO } from './primitive.js'
@@ -45,6 +46,27 @@ describe('getPrimitiveSchemaDTO', () => {
     const bin = binary().enum(new Uint8Array([1, 2, 3]), new Uint8Array([4, 5, 6]))
 
     expect(getPrimitiveSchemaDTO(bin)).toStrictEqual({ type: 'binary', enum: ['AQID', 'BAUG'] })
+
+    // Invalid UTF-8, then multi-byte UTF-8
+    const nonASCII = binary().enum(new Uint8Array([255, 128, 0]), new Uint8Array([195, 169]))
+
+    expect(getPrimitiveSchemaDTO(nonASCII)).toStrictEqual({
+      type: 'binary',
+      enum: ['/4AA', 'w6k=']
+    })
+    expect(fromSchemaDTO(getPrimitiveSchemaDTO(nonASCII)).props).toMatchObject({
+      enum: [new Uint8Array([255, 128, 0]), new Uint8Array([195, 169])]
+    })
+  })
+
+  test('correctly exports big number attribute', () => {
+    expect(getPrimitiveSchemaDTO(number().big())).toStrictEqual({ type: 'number', big: true })
+
+    expect(getPrimitiveSchemaDTO(number().big().enum(1, BigInt(2)))).toStrictEqual({
+      type: 'number',
+      big: true,
+      enum: [1, '2']
+    })
   })
 
   test('correctly exports transformed attribute (with transformer DTO)', () => {
