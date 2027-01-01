@@ -67,6 +67,10 @@ AnyOf elements can have any type. However, they must respect some constraints:
 - They cannot be renamed (with `savedAs`)
 - They cannot have `default` or `links`
 
+`const(...)` is shorthand for `enum(...).default(...)`. Because defaults are not
+allowed on `anyOf` elements, use `enum(...)` when defining a constant element
+directly inside an `anyOf` schema:
+
 ```ts
 // ❌ Raises a type AND a run-time error
 const union = anyOf(number(), string().optional())
@@ -74,6 +78,9 @@ const union = anyOf(number(), string().hidden())
 const union = anyOf(number(), string().key())
 const union = anyOf(number(), string().savedAs('foo'))
 const union = anyOf(number(), string().default('foo'))
+
+// ✅ Use `enum(...)` for a constant anyOf element
+const union = anyOf(number(), string().enum('foo'))
 ```
 
 ## Properties
